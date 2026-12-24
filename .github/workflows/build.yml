@@ -34,10 +34,12 @@ jobs:
           import os
 
           logo_path = "virox-logo.jpg"
+
           if not os.path.exists(logo_path):
-              raise SystemExit("ERROR: virox_logo.png not found in repository root")
+              raise SystemExit("ERROR: virox-logo.jpg not found in repository root")
 
           img = Image.open(logo_path).convert("RGBA")
+
           sizes = {
               "mipmap-mdpi": 48,
               "mipmap-hdpi": 72,
@@ -67,6 +69,7 @@ jobs:
                   gradlePluginPortal()
               }
           }
+
           dependencyResolutionManagement {
               repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
               repositories {
@@ -74,6 +77,7 @@ jobs:
                   mavenCentral()
               }
           }
+
           rootProject.name = "VIROX-APK-STORE"
           include ':app'
           EOF
@@ -97,27 +101,32 @@ jobs:
                   applicationId 'com.viroxsensipro.store'
                   minSdk 23
                   targetSdk 35
-                  versionCode 1
-                  versionName '1.0'
+                  versionCode 2
+                  versionName '1.1'
               }
           }
           EOF
 
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
               <uses-permission android:name="android.permission.INTERNET"/>
+
               <application
                   android:theme="@android:style/Theme.Material.Light.NoActionBar"
                   android:label="VIROX APK STORE"
                   android:icon="@mipmap/ic_launcher"
                   android:usesCleartextTraffic="false">
+
                   <activity
                       android:name=".MainActivity"
                       android:exported="true">
+
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN"/>
                           <category android:name="android.intent.category.LAUNCHER"/>
                       </intent-filter>
+
                   </activity>
               </application>
           </manifest>
@@ -137,24 +146,53 @@ jobs:
           import android.net.Uri;
           import android.os.Environment;
           import android.content.Context;
-          import android.view.View;
           import android.view.Window;
           import android.view.WindowManager;
+          import android.view.WindowInsets;
+          import android.graphics.Insets;
+          import android.graphics.Color;
+          import android.os.Build;
 
           public class MainActivity extends Activity {
+
               private WebView webView;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
 
-                  getWindow().setStatusBarColor(android.graphics.Color.rgb(8,13,25));
-                  getWindow().setNavigationBarColor(android.graphics.Color.rgb(8,13,25));
+                  Window window = getWindow();
+
+                  window.setStatusBarColor(Color.rgb(8, 13, 25));
+                  window.setNavigationBarColor(Color.rgb(8, 13, 25));
+
+                  if (Build.VERSION.SDK_INT >= 29) {
+                      window.setNavigationBarContrastEnforced(false);
+                      window.setStatusBarContrastEnforced(false);
+                  }
+
+                  if (Build.VERSION.SDK_INT >= 35) {
+                      window.getDecorView().setOnApplyWindowInsetsListener((view, insets) -> {
+                          Insets bars = insets.getInsets(
+                              WindowInsets.Type.systemBars()
+                          );
+
+                          view.setPadding(
+                              0,
+                              bars.top,
+                              0,
+                              bars.bottom
+                          );
+
+                          return insets;
+                      });
+                  }
 
                   webView = new WebView(this);
                   setContentView(webView);
 
                   WebSettings settings = webView.getSettings();
+
                   settings.setJavaScriptEnabled(true);
                   settings.setDomStorageEnabled(true);
                   settings.setDatabaseEnabled(true);
@@ -164,40 +202,66 @@ jobs:
                   settings.setJavaScriptCanOpenWindowsAutomatically(true);
                   settings.setSupportMultipleWindows(true);
 
-                  android.webkit.CookieManager.getInstance().setAcceptCookie(true);
-                  android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
+                  android.webkit.CookieManager cookieManager =
+                      android.webkit.CookieManager.getInstance();
+
+                  cookieManager.setAcceptCookie(true);
+                  cookieManager.setAcceptThirdPartyCookies(webView, true);
 
                   webView.setWebViewClient(new WebViewClient());
                   webView.setWebChromeClient(new WebChromeClient());
 
-                  webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
-                      DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-                      request.setMimeType(mimeType);
-                      request.addRequestHeader("User-Agent", userAgent);
-                      request.setTitle("VIROX APK STORE Download");
-                      request.setDescription("Downloading file...");
-                      request.setNotificationVisibility(
-                          DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
-                      );
-                      request.setDestinationInExternalPublicDir(
-                          Environment.DIRECTORY_DOWNLOADS,
-                          Uri.parse(url).getLastPathSegment()
-                      );
-                      DownloadManager manager = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-                      manager.enqueue(request);
-                  });
+                  webView.setDownloadListener(
+                      (url, userAgent, contentDisposition, mimeType, contentLength) -> {
+
+                          try {
+                              DownloadManager.Request request =
+                                  new DownloadManager.Request(Uri.parse(url));
+
+                              request.setMimeType(mimeType);
+                              request.addRequestHeader("User-Agent", userAgent);
+
+                              request.setTitle("VIROX APK STORE Download");
+                              request.setDescription("Downloading file...");
+
+                              request.setNotificationVisibility(
+                                  DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+                              );
+
+                              request.setDestinationInExternalPublicDir(
+                                  Environment.DIRECTORY_DOWNLOADS,
+                                  Uri.parse(url).getLastPathSegment()
+                              );
+
+                              DownloadManager manager =
+                                  (DownloadManager) getSystemService(
+                                      Context.DOWNLOAD_SERVICE
+                                  );
+
+                              manager.enqueue(request);
+
+                          } catch (Exception e) {
+                              e.printStackTrace();
+                          }
+                      }
+                  );
 
                   if (savedInstanceState != null) {
                       webView.restoreState(savedInstanceState);
                   } else {
-                      webView.loadUrl("https://viroxsensipro.github.io/virox-apk-store/");
+                      webView.loadUrl(
+                          "https://viroxsensipro.github.io/virox-apk-store/"
+                      );
                   }
               }
 
               @Override
               protected void onSaveInstanceState(Bundle outState) {
                   super.onSaveInstanceState(outState);
-                  webView.saveState(outState);
+
+                  if (webView != null) {
+                      webView.saveState(outState);
+                  }
               }
 
               @Override
@@ -207,6 +271,15 @@ jobs:
                   } else {
                       super.onBackPressed();
                   }
+              }
+
+              @Override
+              protected void onDestroy() {
+                  if (webView != null) {
+                      webView.destroy();
+                  }
+
+                  super.onDestroy();
               }
           }
           EOF
@@ -224,4 +297,3 @@ jobs:
           name: VIROX-APK-STORE
           path: VIROX-APK-STORE.apk
           retention-days: 30
-          
