@@ -7,6 +7,8 @@
     <application
         android:allowBackup="false"
         android:label="VIROX APK STORE"
+        android:icon="@drawable/virox_logo"
+        android:roundIcon="@drawable/virox_logo"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
@@ -20,6 +22,5 @@
             </intent-filter>
 
         </activity>
-
     </application>
 </manifest>
