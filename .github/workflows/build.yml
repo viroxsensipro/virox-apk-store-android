@@ -33,7 +33,7 @@ jobs:
           from PIL import Image
           import os
 
-          logo_path = "virox_logo.png"
+          logo_path = "virox-logo.jpg"
           if not os.path.exists(logo_path):
               raise SystemExit("ERROR: virox_logo.png not found in repository root")
 
